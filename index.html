@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>בדיקת חלונות אמיתיים בדפדפן (לחץ H לעצירה)</title>
+  <title>בדיקת שכפול חלונות (לחץ H לעצירה)</title>
   <style>
     body {
       margin: 0;
@@ -18,29 +18,25 @@
       text-align: center;
       transition: background 0.1s, color 0.1s;
     }
-
     body.inverted {
       background: #000000;
       color: #ffffff;
     }
-
     body.stopped {
       background: #0f172a !important;
       color: #e2e8f0 !important;
       font-family: system-ui, -apple-system, sans-serif;
     }
-
     .panel {
       padding: 24px;
       border: 2px solid currentColor;
       border-radius: 12px;
-      max-width: 540px;
+      max-width: 560px;
     }
-
     button {
-      margin-top: 14px;
+      margin-top: 12px;
       padding: 10px 18px;
-      font-size: 16px;
+      font-size: 15px;
       font-weight: bold;
       cursor: pointer;
       border-radius: 8px;
@@ -48,13 +44,12 @@
       background: #ef4444;
       color: #fff;
     }
-
     #log {
       margin-top: 14px;
       font-size: 13px;
       direction: ltr;
       text-align: left;
-      max-height: 130px;
+      max-height: 140px;
       overflow-y: auto;
       background: rgba(128, 128, 128, 0.15);
       padding: 10px;
@@ -66,23 +61,22 @@
   <div class="panel" id="activePanel">
     <h1>YOU ARE AN IDIOT!</h1>
     <div>☺ ☺ ☺</div>
-    <p>לחץ על מקש <strong>H</strong> במקלדת לעצירה וסגירת חלונות שנפתחו.</p>
-    <button id="triggerBtn" type="button">נסה לפתוח חלון עכשיו</button>
+    <p>סגירת חלון שנפתח תנסה לפתוח חדש (עד מגבלת הבטיחות). לחץ <strong>H</strong> לעצירה מלאה.</p>
+    <button id="openBtn" type="button">פתח חלון לבדיקה</button>
     <div id="log"></div>
   </div>
 
   <div class="panel" id="stoppedPanel" style="display: none;">
     <h2>הבדיקה נעצרה (מקש H)</h2>
-    <p>הלולאות הופסקו והחלונות שהקוד פתח נסגרו.</p>
+    <p>השכפול בוטל והלולאות נעצרו.</p>
   </div>
-
-  <!-- חתימת בדיקה סטנדרטית לזיהוי סורקים -->
-  <!-- X5O!P%@AP[4\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H* -->
 
   <script>
     let running = true;
-    const openedWindows = [];
-    const MAX_WINDOWS = 6; // מגבלה קשיחה לבטיחות
+    const MAX_ACTIVE_WINDOWS = 4; // מספר חלונות יעד לשמירה כל עוד פעיל
+    let totalSpawned = 0;
+    const MAX_TOTAL_SPAWNS = 12; // תקרה כוללת כדי לא להציף
+    const windows = [];
     const logEl = document.getElementById('log');
 
     function log(msg) {
@@ -91,20 +85,19 @@
       logEl.scrollTop = logEl.scrollHeight;
     }
 
-    function openRealWindow() {
-      if (!running || openedWindows.length >= MAX_WINDOWS) return;
+    function createPopup() {
+      if (!running || totalSpawned >= MAX_TOTAL_SPAWNS) return null;
 
-      const left = Math.floor(40 + Math.random() * 600);
-      const top = Math.floor(40 + Math.random() * 350);
-      const features = `width=300,height=160,left=${left},top=${top},resizable=yes,scrollbars=no`;
+      const left = Math.floor(40 + Math.random() * 620);
+      const top = Math.floor(40 + Math.random() * 360);
+      const features = `width=290,height=150,left=${left},top=${top},resizable=yes,scrollbars=no`;
 
-      // פתיחת חלון דפדפן אמיתי עם תוכן פנימי דרך Blob URL
-      const popupHtml = `
+      const html = `
         <!DOCTYPE html>
         <html>
         <head>
           <meta charset="UTF-8" />
-          <title>Popup Test</title>
+          <title>Idiot Window</title>
           <style>
             body {
               margin: 0;
@@ -122,78 +115,82 @@
         <body>
           <h2>YOU ARE AN IDIOT!</h2>
           <div>☺ ☺ ☺</div>
-          <small>Press H in main window to stop</small>
         </body>
         </html>
       `;
 
-      const blob = new Blob([popupHtml], { type: 'text/html' });
+      const blob = new Blob([html], { type: 'text/html' });
       const url = URL.createObjectURL(blob);
       const win = window.open(url, '_blank', features);
 
       if (win) {
-        openedWindows.push({ win, url });
-        log(`Opened real window #${openedWindows.length}`);
+        totalSpawned += 1;
+        const entry = { win, url };
+        windows.push(entry);
+        log(`Spawned window (${totalSpawned}/${MAX_TOTAL_SPAWNS})`);
+        return entry;
       } else {
         URL.revokeObjectURL(url);
-        log('window.open blocked by browser popup blocker');
+        log('Popup blocked by browser');
+        return null;
       }
     }
 
-    // ניסיון פתיחה מיד בטעינה (לרוב ייחסם אם אין אינטראקציה)
-    openRealWindow();
-
-    // לחיצה על הכפתור נחשבת אינטראקציית משתמש ולכן לרוב מאפשרת window.open
-    document.getElementById('triggerBtn').addEventListener('click', () => {
-      openRealWindow();
+    document.getElementById('openBtn').addEventListener('click', () => {
+      for (let i = 0; i < MAX_ACTIVE_WINDOWS; i++) {
+        createPopup();
+      }
     });
 
-    // הבהוב צבעים + ניסיון הזזה של חלונות פתוחים
     let inv = false;
-    const flashTimer = setInterval(() => {
+    const monitorTimer = setInterval(() => {
       if (!running) return;
+
       inv = !inv;
       document.body.classList.toggle('inverted', inv);
 
-      for (let i = openedWindows.length - 1; i >= 0; i--) {
-        const item = openedWindows[i];
+      // בדיקה אם חלונות נסגרו
+      let closedCount = 0;
+      for (let i = windows.length - 1; i >= 0; i--) {
+        const item = windows[i];
         if (!item.win || item.win.closed) {
           URL.revokeObjectURL(item.url);
-          openedWindows.splice(i, 1);
-          continue;
-        }
-        try {
-          const x = Math.floor(20 + Math.random() * 650);
-          const y = Math.floor(20 + Math.random() * 380);
-          item.win.moveTo(x, y);
-          item.win.document.body.style.background = inv ? '#000' : '#fff';
-          item.win.document.body.style.color = inv ? '#fff' : '#000';
-        } catch (e) {
-          // דפדפנים מסוימים חוסמים moveTo
+          windows.splice(i, 1);
+          closedCount += 1;
+        } else {
+          try {
+            item.win.document.body.style.background = inv ? '#000' : '#fff';
+            item.win.document.body.style.color = inv ? '#fff' : '#000';
+          } catch (e) {}
         }
       }
-    }, 350);
 
-    function stopTest(e) {
-      if (e && e.key) {
-        e.preventDefault();
+      // אם נסגר חלון — ניסיון לשכפל/להשלים (בכפוף למגבלות הדפדפן והתקרה)
+      if (closedCount > 0 && running) {
+        log(`Detected ${closedCount} closed window(s) -> attempting respawn`);
+        while (windows.length < MAX_ACTIVE_WINDOWS && totalSpawned < MAX_TOTAL_SPAWNS) {
+          const created = createPopup();
+          if (!created) break;
+        }
       }
+    }, 300);
+
+    function stopAll(e) {
+      if (e && e.key) e.preventDefault();
       if (!running) return;
       running = false;
 
-      clearInterval(flashTimer);
+      clearInterval(monitorTimer);
       document.body.classList.remove('inverted');
       document.body.classList.add('stopped');
 
-      for (const item of openedWindows) {
+      for (const item of windows) {
         try {
-          if (item.win && !item.win.closed) {
-            item.win.close();
-          }
+          if (item.win && !item.win.closed) item.win.close();
         } catch (err) {}
         URL.revokeObjectURL(item.url);
       }
-      openedWindows.length = 0;
+      windows.length = 0;
 
       document.getElementById('activePanel').style.display = 'none';
       document.getElementById('stoppedPanel').style.display = 'block';
@@ -201,7 +198,7 @@
 
     window.addEventListener('keydown', (e) => {
       if (e.key && e.key.toLowerCase() === 'h') {
-        stopTest(e);
+        stopAll(e);
       }
     }, true);
   </script>
