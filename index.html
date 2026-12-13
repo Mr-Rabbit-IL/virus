@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>סימולטור בדיקת זיהוי וירוסים (בטוח)</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 24px;
+      line-height: 1.6;
+    }
+    .box {
+      max-width: 720px;
+      margin: 0 auto;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 20px;
+    }
+    .status {
+      padding: 10px 14px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+      font-weight: bold;
+    }
+    .running {
+      background: #451a03;
+      color: #fdba74;
+      border: 1px solid #f97316;
+    }
+    .stopped {
+      background: #052e16;
+      color: #86efac;
+      border: 1px solid #22c55e;
+    }
+    button {
+      background: #ef4444;
+      color: white;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 15px;
+    }
+    button:hover {
+      background: #dc2626;
+    }
+    #log {
+      margin-top: 16px;
+      background: #020617;
+      border: 1px solid #1e293b;
+      border-radius: 8px;
+      padding: 12px;
+      height: 220px;
+      overflow-y: auto;
+      font-family: monospace;
+      font-size: 13px;
+      direction: ltr;
+      text-align: left;
+    }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h2>סימולטור בדיקת זיהוי (ללא קוד מזיק אמיתי)</h2>
+    <p>הדף מדמה "פעילות חשודה" מיד עם הכניסה. לחץ על מקש <strong>H</strong> במקלדת או על הכפתור כדי לעצור.</p>
+
+    <div id="status" class="status running">מצב: פעיל (מדמה פעילות חשודה)</div>
+    <button id="stopBtn" type="button">עצור עכשיו (מקש H)</button>
+
+    <div id="log"></div>
+  </div>
+
+  <!-- חתימת בדיקה סטנדרטית EICAR בתוך הערה/טקסט לבדיקת סורקי חתימות -->
+  <!-- X5O!P%@AP[4\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H* -->
+
+  <script>
+    let active = true;
+    let counter = 0;
+
+    const statusEl = document.getElementById('status');
+    const logEl = document.getElementById('log');
+    const stopBtn = document.getElementById('stopBtn');
+
+    function writeLog(msg) {
+      const time = new Date().toLocaleTimeString();
+      logEl.innerHTML += `[${time}] ${msg}<br>`;
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+
+    function stopSimulation(reason = 'Manual stop') {
+      if (!active) return;
+      active = false;
+      clearInterval(loopId);
+      statusEl.className = 'status stopped';
+      statusEl.textContent = 'מצב: נעצר לחלוטין (הופעל עצור במקש H)';
+      writeLog(`STOPPED: ${reason}`);
+    }
+
+    // האזנה למקש h או H בכל מקום בדף
+    window.addEventListener('keydown', (event) => {
+      if (event.key && event.key.toLowerCase() === 'h') {
+        event.preventDefault();
+        stopSimulation('Key "H" pressed');
+      }
+    });
+
+    stopBtn.addEventListener('click', () => stopSimulation('Stop button clicked'));
+
+    // סימולציה של פעילות חוזרת מיד עם טעינת הדף
+    writeLog('Page loaded -> starting simulated suspicious activity...');
+    const loopId = setInterval(() => {
+      if (!active) return;
+      counter += 1;
+      // דוגמה להתנהגות שמזכירה סקריפט אגרסיבי (למשל שינוי כותרת / יצירת אלמנטים מדומים)
+      document.title = `[SIM #${counter}] Alert!`;
+      writeLog(`Simulated payload tick #${counter} (fake obfuscated eval check)`);
+    }, 600);
+  </script>
+</body>
+</html>
