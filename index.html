@@ -3,122 +3,241 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>סימולטור בדיקת זיהוי וירוסים (בטוח)</title>
+  <title>סימולציית בדיקה - You Are An Idiot Style (בטוח)</title>
   <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+
     body {
+      margin: 0;
+      height: 100vh;
+      overflow: hidden;
+      font-family: "Courier New", Courier, monospace;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #ffffff;
+      color: #000000;
+      transition: background 0.08s, color 0.08s;
+    }
+
+    body.inverted {
+      background: #000000;
+      color: #ffffff;
+    }
+
+    body.stopped {
+      background: #0f172a !important;
+      color: #e2e8f0 !important;
       font-family: system-ui, -apple-system, sans-serif;
-      background: #0f172a;
-      color: #e2e8f0;
-      padding: 24px;
-      line-height: 1.6;
     }
-    .box {
-      max-width: 720px;
-      margin: 0 auto;
-      background: #1e293b;
-      border: 1px solid #334155;
-      border-radius: 12px;
-      padding: 20px;
+
+    .hud {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 99999;
+      background: #ef4444;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-family: system-ui, sans-serif;
+      font-weight: bold;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.35);
+      display: flex;
+      gap: 12px;
+      align-items: center;
     }
-    .status {
-      padding: 10px 14px;
-      border-radius: 8px;
-      margin-bottom: 16px;
+
+    .hud button {
+      background: #111827;
+      color: #fff;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
       font-weight: bold;
     }
-    .running {
-      background: #451a03;
-      color: #fdba74;
-      border: 1px solid #f97316;
+
+    .center-banner {
+      text-align: center;
+      z-index: 10;
     }
-    .stopped {
-      background: #052e16;
-      color: #86efac;
-      border: 1px solid #22c55e;
+
+    .center-banner h1 {
+      font-size: clamp(2rem, 6vw, 4.5rem);
+      margin: 0 0 12px;
+      letter-spacing: 2px;
     }
-    button {
-      background: #ef4444;
-      color: white;
-      border: none;
-      padding: 10px 16px;
-      border-radius: 8px;
-      cursor: pointer;
-      font-size: 15px;
+
+    .faces {
+      font-size: clamp(2.2rem, 5vw, 4rem);
+      letter-spacing: 14px;
     }
-    button:hover {
-      background: #dc2626;
-    }
-    #log {
-      margin-top: 16px;
-      background: #020617;
-      border: 1px solid #1e293b;
-      border-radius: 8px;
-      padding: 12px;
-      height: 220px;
-      overflow-y: auto;
-      font-family: monospace;
-      font-size: 13px;
+
+    .fake-popup {
+      position: fixed;
+      width: 240px;
+      border: 3px solid currentColor;
+      background: inherit;
+      color: inherit;
+      padding: 10px;
+      z-index: 50;
+      box-shadow: 6px 6px 0 rgba(128, 128, 128, 0.5);
+      text-align: center;
       direction: ltr;
-      text-align: left;
+    }
+
+    .fake-popup .bar {
+      font-size: 11px;
+      border-bottom: 2px solid currentColor;
+      padding-bottom: 4px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      font-weight: bold;
+    }
+
+    .fake-popup .msg {
+      font-size: 16px;
+      font-weight: bold;
+      margin: 6px 0;
+    }
+
+    #stoppedScreen {
+      display: none;
+      text-align: center;
+      max-width: 520px;
+      padding: 24px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 14px;
     }
   </style>
 </head>
 <body>
-  <div class="box">
-    <h2>סימולטור בדיקת זיהוי (ללא קוד מזיק אמיתי)</h2>
-    <p>הדף מדמה "פעילות חשודה" מיד עם הכניסה. לחץ על מקש <strong>H</strong> במקלדת או על הכפתור כדי לעצור.</p>
-
-    <div id="status" class="status running">מצב: פעיל (מדמה פעילות חשודה)</div>
-    <button id="stopBtn" type="button">עצור עכשיו (מקש H)</button>
-
-    <div id="log"></div>
+  <div class="hud" id="hud">
+    <span>לחץ על מקש H במקלדת לעצירה מיידית</span>
+    <button id="stopBtn" type="button">עצור (H)</button>
   </div>
 
-  <!-- חתימת בדיקה סטנדרטית EICAR בתוך הערה/טקסט לבדיקת סורקי חתימות -->
+  <div class="center-banner" id="mainBanner">
+    <h1>YOU ARE AN IDIOT!</h1>
+    <div class="faces">☺ ☺ ☺</div>
+  </div>
+
+  <div id="stoppedScreen">
+    <h2>הסימולציה נעצרה (מקש H)</h2>
+    <p>כל האנימציות, החלונות הקופצים והצלילים הופסקו לחלוטין.</p>
+  </div>
+
+  <!-- חתימת בדיקה סטנדרטית לזיהוי סורקים -->
   <!-- X5O!P%@AP[4\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H* -->
 
   <script>
-    let active = true;
-    let counter = 0;
+    let isRunning = true;
+    const popups = [];
+    const MAX_POPUPS = 18; // הגבלה קשיחה כדי שלא יתקע את הדפדפן
+    let audioCtx = null;
 
-    const statusEl = document.getElementById('status');
-    const logEl = document.getElementById('log');
-    const stopBtn = document.getElementById('stopBtn');
-
-    function writeLog(msg) {
-      const time = new Date().toLocaleTimeString();
-      logEl.innerHTML += `[${time}] ${msg}<br>`;
-      logEl.scrollTop = logEl.scrollHeight;
-    }
-
-    function stopSimulation(reason = 'Manual stop') {
-      if (!active) return;
-      active = false;
-      clearInterval(loopId);
-      statusEl.className = 'status stopped';
-      statusEl.textContent = 'מצב: נעצר לחלוטין (הופעל עצור במקש H)';
-      writeLog(`STOPPED: ${reason}`);
-    }
-
-    // האזנה למקש h או H בכל מקום בדף
-    window.addEventListener('keydown', (event) => {
-      if (event.key && event.key.toLowerCase() === 'h') {
-        event.preventDefault();
-        stopSimulation('Key "H" pressed');
+    function playBeep(freq) {
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'square';
+        osc.frequency.value = freq;
+        gain.gain.value = 0.04; // עוצמה נמוכה ונעימה
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.12);
+      } catch (e) {
+        // דפדפנים מסוימים חוסמים אודיו עד ללחיצת משתמש ראשונה
       }
-    });
+    }
 
-    stopBtn.addEventListener('click', () => stopSimulation('Stop button clicked'));
+    function spawnFakePopup() {
+      if (!isRunning) return;
 
-    // סימולציה של פעילות חוזרת מיד עם טעינת הדף
-    writeLog('Page loaded -> starting simulated suspicious activity...');
-    const loopId = setInterval(() => {
-      if (!active) return;
-      counter += 1;
-      // דוגמה להתנהגות שמזכירה סקריפט אגרסיבי (למשל שינוי כותרת / יצירת אלמנטים מדומים)
-      document.title = `[SIM #${counter}] Alert!`;
-      writeLog(`Simulated payload tick #${counter} (fake obfuscated eval check)`);
-    }, 600);
+      const el = document.createElement('div');
+      el.className = 'fake-popup';
+      el.innerHTML = `
+        <div class="bar">
+          <span>alert.exe (SIM)</span>
+          <span>[X]</span>
+        </div>
+        <div class="msg">YOU ARE AN IDIOT!</div>
+        <div>☺ ☺ ☺</div>
+      `;
+
+      const maxX = Math.max(20, window.innerWidth - 260);
+      const maxY = Math.max(70, window.innerHeight - 140);
+      el.style.left = Math.floor(Math.random() * maxX) + 'px';
+      el.style.top = Math.floor(60 + Math.random() * (maxY - 60)) + 'px';
+
+      document.body.appendChild(el);
+      popups.push(el);
+
+      if (popups.length > MAX_POPUPS) {
+        const oldest = popups.shift();
+        oldest.remove();
+      }
+    }
+
+    // הבהוב צבעים + צליל
+    let toggle = false;
+    const flashInterval = setInterval(() => {
+      if (!isRunning) return;
+      toggle = !toggle;
+      document.body.classList.toggle('inverted', toggle);
+      playBeep(toggle ? 523.25 : 392.0);
+    }, 280);
+
+    // יצירת חלונות קופצים מדומים
+    const popupInterval = setInterval(() => {
+      if (!isRunning) return;
+      spawnFakePopup();
+    }, 350);
+
+    // עצירה מיידית בלחיצה על H או על הכפתור
+    function killAll() {
+      if (!isRunning) return;
+      isRunning = false;
+
+      clearInterval(flashInterval);
+      clearInterval(popupInterval);
+
+      popups.forEach((p) => p.remove());
+      popups.length = 0;
+
+      if (audioCtx) {
+        audioCtx.close().catch(() => {});
+      }
+
+      document.body.classList.remove('inverted');
+      document.body.classList.add('stopped');
+      document.getElementById('hud').style.display = 'none';
+      document.getElementById('mainBanner').style.display = 'none';
+      document.getElementById('stoppedScreen').style.display = 'block';
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key && e.key.toLowerCase() === 'h') {
+        e.preventDefault();
+        killAll();
+      }
+    }, true);
+
+    document.getElementById('stopBtn').addEventListener('click', killAll);
   </script>
 </body>
 </html>
